@@ -1,0 +1,64 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+  external_labels:
+    cluster: 'ecommerce-analytics'
+    environment: 'dev'
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          service: 'prometheus'
+
+  # Producer metrics
+  - job_name: 'producer'
+    static_configs:
+      - targets: ['host.docker.internal:8000']
+        labels:
+          service: 'event-producer'
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'python_.*|process_.*'
+        action: drop
+
+  # Consumer metrics
+  - job_name: 'consumer'
+    static_configs:
+      - targets: ['host.docker.internal:8001']
+        labels:
+          service: 'event-consumer'
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'python_.*|process_.*'
+        action: drop
+
+  # API metrics
+  - job_name: 'api'
+    metrics_path: /prometheus
+    static_configs:
+      - targets: ['host.docker.internal:8002']
+        labels:
+          service: 'query-api'
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'python_.*|process_.*'
+        action: drop
+
+  # ClickHouse metrics
+  - job_name: 'clickhouse'
+    static_configs:
+      - targets: ['clickhouse:8123']
+        labels:
+          service: 'clickhouse'
+    metrics_path: /metrics
+
+  # Kafka JMX metrics
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9101']
+        labels:
+          service: 'kafka'
